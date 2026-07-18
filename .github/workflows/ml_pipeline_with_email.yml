@@ -1,44 +1,123 @@
+# ==========================================================
+# Workflow Name
+# This name appears in the GitHub Actions tab.
+# ==========================================================
 name: ML Pipeline With Email Notifications
 
+# ==========================================================
+# Workflow Triggers
+# workflow_dispatch -> Allows manual execution from GitHub.
+# schedule -> Automatically runs every day at 3:00 AM UTC.
+# ==========================================================
 on:
   workflow_dispatch:
 
+  schedule:
+    - cron: "0 3 * * *"   # Every day at 03:00 UTC
+
+# ==========================================================
+# Jobs Section
+# A workflow can contain multiple jobs.
+# This workflow has only one job.
+# ==========================================================
 jobs:
+
+  # --------------------------------------------------------
+  # Job Name
+  # --------------------------------------------------------
   run-ml-pipeline:
+
+    # ------------------------------------------------------
+    # GitHub-hosted Ubuntu virtual machine
+    # ------------------------------------------------------
     runs-on: ubuntu-latest
 
+    # ------------------------------------------------------
+    # Steps are executed one after another.
+    # ------------------------------------------------------
     steps:
+
+      # ====================================================
+      # STEP 1
+      # Checkout the repository code.
+      # Without this, GitHub Actions cannot access your files.
+      # ====================================================
       - name: Checkout Code
         uses: actions/checkout@v4
 
+      # ====================================================
+      # STEP 2
+      # Install Python 3.11 on the runner.
+      # ====================================================
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
+      # ====================================================
+      # STEP 3
+      # Upgrade pip.
+      # Install all Python packages listed in requirements.txt.
+      # ====================================================
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      # ====================================================
+      # STEP 4
+      # Execute the ML Recommendation Pipeline.
+      #
+      # Database connection URLs are loaded from GitHub Secrets.
+      #
+      # The output is displayed in GitHub logs AND
+      # simultaneously saved into pipeline_output.txt
+      # using the tee command.
+      # ====================================================
       - name: Run ML Pipeline
         env:
+
+          # Events Database URL
           EVENTS_DB_URL: ${{ secrets.EVENTS_DB_URL }}
+
+          # Products Database URL
           PRODUCT_DB_URL: ${{ secrets.PRODUCT_DB_URL }}
+
+          # Recommendation Database URL
           RECO_DB_URL: ${{ secrets.RECO_DB_URL }}
+
         run: |
+
+          # Print starting banner
           echo "========================================"
           echo "🚀 ML PIPELINE STARTED"
           echo "========================================"
 
+          # Run your Python ML pipeline.
+          # tee displays output in logs
+          # and saves it to pipeline_output.txt.
           python pipeline/run_pipeline.py | tee pipeline_output.txt
 
+          # Print completion banner
           echo "========================================"
           echo "✅ ML PIPELINE COMPLETED"
           echo "========================================"
 
+      # ====================================================
+      # STEP 5
+      # Runs ONLY if pipeline succeeds.
+      #
+      # Reads the pipeline output file.
+      #
+      # Stores the complete log inside an environment variable
+      # named PIPELINE_LOGS so it can be used later
+      # inside the success email.
+      # ====================================================
       - name: Read Pipeline Logs
+
+        # Execute only after successful completion
         if: success()
+
         run: |
           {
             echo 'PIPELINE_LOGS<<EOF'
@@ -46,19 +125,57 @@ jobs:
             echo EOF
           } >> $GITHUB_ENV
 
+      # ====================================================
+      # STEP 6
+      # Runs ONLY if pipeline succeeds.
+      #
+      # Sends a success email using Gmail SMTP.
+      #
+      # Email contains:
+      # - Repository
+      # - Branch
+      # - Commit ID
+      # - Trigger
+      # - Workflow URL
+      # - Entire pipeline output
+      # ====================================================
       - name: Send Success Email
+
+        # Execute only when previous steps succeed
         if: success()
+
         uses: dawidd6/action-send-mail@v3
+
         with:
+
+          # Gmail SMTP Server
           server_address: smtp.gmail.com
+
+          # SSL Port
           server_port: 465
+
+          # Enable SSL
           secure: true
+
+          # Gmail Username
           username: ${{ secrets.MAIL_USERNAME }}
+
+          # Gmail App Password
           password: ${{ secrets.MAIL_PASSWORD }}
+
+          # Email Receiver
           to: ${{ secrets.MAIL_TO }}
+
+          # CC Receiver
           cc: ${{ secrets.MAIL_CC }}
+
+          # Email Subject
           subject: "✅ ML Pipeline Success"
+
+          # Sender Email
           from: ${{ secrets.MAIL_USERNAME }}
+
+          # Email Body
           body: |
             ML Recommendation Pipeline completed successfully.
 
@@ -90,19 +207,52 @@ jobs:
             Status:
             SUCCESS
 
+      # ====================================================
+      # STEP 7
+      # Runs ONLY if pipeline fails.
+      #
+      # Sends failure notification email.
+      #
+      # Since pipeline failed,
+      # logs remain available in GitHub Actions.
+      # ====================================================
       - name: Send Failure Email
+
+        # Execute only if any previous step failed
         if: failure()
+
         uses: dawidd6/action-send-mail@v3
+
         with:
+
+          # Gmail SMTP Server
           server_address: smtp.gmail.com
+
+          # SSL Port
           server_port: 465
+
+          # Enable SSL
           secure: true
+
+          # Gmail Username
           username: ${{ secrets.MAIL_USERNAME }}
+
+          # Gmail App Password
           password: ${{ secrets.MAIL_PASSWORD }}
+
+          # Receiver
           to: ${{ secrets.MAIL_TO }}
+
+          # CC Receiver
           cc: ${{ secrets.MAIL_CC }}
+
+          # Subject
           subject: "❌ ML Pipeline Failed"
+
+          # Sender
           from: ${{ secrets.MAIL_USERNAME }}
+
+          # Failure Email Body
           body: |
             ML Recommendation Pipeline failed.
 
