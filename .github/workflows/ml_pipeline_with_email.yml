@@ -13,7 +13,8 @@ on:
   workflow_dispatch:
 
   schedule:
-    - cron: "0 3 * * *"   # Every day at 03:00 UTC
+    # Runs every day at 2:00 AM IST (20:30 UTC)
+    - cron: "30 20 * * *"
 
 # ==========================================================
 # Jobs Section
