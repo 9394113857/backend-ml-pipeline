@@ -2,7 +2,7 @@
 # Workflow Name
 # This name appears in the GitHub Actions tab.
 # ==========================================================
-name: ML Pipeline With Email Notifications
+name: 📧 ML Pipeline With Email Notifications
 
 # ==========================================================
 # Workflow Triggers
