@@ -52,9 +52,6 @@ jobs:
           EVENTS_DB_URL: ${{ secrets.EVENTS_DB_URL }}
           PRODUCT_DB_URL: ${{ secrets.PRODUCT_DB_URL }}
           RECO_DB_URL: ${{ secrets.RECO_DB_URL }}
-          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
-          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
-          MAIL_CC: ${{ secrets.MAIL_CC }}
         
         run: |
           echo "Starting ML pipeline..."
